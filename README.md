@@ -1,4 +1,4 @@
-# ZoneShift - Per-App Timezone Spoofer
+# ZoneShift - Per-App Timezone Spoofer for Wallpaper Engine
 
 [![Windhawk Marketplace](https://img.shields.io/badge/Windhawk%20Marketplace-PR%20%237545-7952b3?style=flat-square&logo=windows&logoColor=white)](https://github.com/ramensoftware/windhawk-mods/pull/7545)
 [![Windhawk Mod](https://img.shields.io/badge/Windhawk-Mod-0078D7?style=flat-square&logo=windows&logoColor=white)](https://windhawk.net/mods/zoneshift)
@@ -6,24 +6,23 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x86%20%2F%20x64)-brightgreen.svg?style=flat-square)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 
-> **Spoof the timezone and local time for individual Windows applications without changing your PC clock or affecting any other running program.**
+> **Spoof the timezone and local clock for Wallpaper Engine without changing your Windows PC clock or affecting any other running program.**
 
 ---
 
-## Why Per-App Timezone Spoofing?
+## Why ZoneShift for Wallpaper Engine?
 
-Users and developers frequently need specific applications to experience a different time or timezone without touching the Windows system clock:
+Wallpaper Engine wallpapers frequently feature live clocks, world time dashboards, and dynamic day/night cycles:
 
-- **Wallpaper Engine & Desktop Themes**:
-  - Live clock wallpapers (Chromium/CEF web wallpapers, DirectX/native scene wallpapers) can show the local time of Tokyo, London, or New York, or follow day/night lighting cycles of a target hemisphere, while your actual taskbar clock remains unchanged.
-- **International Outreach & Client Work**:
-  - Run localized browser profiles, calendar schedulers, CRMs, Slack, or Discord matching your client's region (e.g. EST, GMT, JST) so you never miss deadlines or send messages at awkward hours.
-- **Software Testing & QA**:
-  - Test time-sensitive application logic across global regions (daily resets, date-boundary changes, Daylight Saving Time (DST) transitions, calendar schedulers) on demand.
-- **Privacy & Anti-Tracking**:
-  - Prevent browser fingerprinting scripts and analytics trackers from cross-referencing your real physical timezone against your proxy or VPN IP address.
-- **Gaming & Daily Resets**:
-  - Trigger region-locked in-game events, login rewards, or server reset schedules in client-based games without rebooting or desyncing system services.
+- **Live Web Wallpapers (Chromium / CEF)**:
+  - Web-based clock wallpapers display the local time of Tokyo, London, New York, or any chosen global city.
+  - Your Windows taskbar clock stays on your real local time while your desktop wallpaper displays your favorite aesthetic timezone.
+- **Scene Wallpapers (DirectX 2D / 3D)**:
+  - Scene wallpapers with dynamic solar cycles, sun/moon trajectories, and morning/evening lighting adjust to the spoofed timezone in real time.
+- **Edge WebView Wallpapers**:
+  - Seamlessly hooks modern Edge WebView2 wallpaper hosts (`edgewallpaper32.exe` / `edgewallpaper64.exe`).
+- **Complete Application Isolation**:
+  - Out of the box, ZoneShift injects exclusively into Wallpaper Engine processes. Your daily browsers, communication tools, and system applications remain 100% untouched.
 
 ---
 
@@ -33,7 +32,7 @@ Windows applications query time across multiple OS layers. Simple environment va
 
 ```
 +-------------------------------------------------------------+
-|    Target Application (e.g. Wallpaper Engine, Browsers)     |
+|    Target Application (Wallpaper Engine Processes)          |
 +---------------------+---------------------+-----------------+
                       |                     |
                       v                     v
@@ -82,20 +81,20 @@ Windows applications query time across multiple OS layers. Simple environment va
 ## Important Safety & Compatibility Notes
 
 - **Default Inclusions**:
-  By default, ZoneShift only targets Wallpaper Engine processes (`wallpaper32.exe`, `wallpaper64.exe`, etc.) so that other applications on your system remain unaffected out of the box.
+  By default, ZoneShift only targets Wallpaper Engine processes (`wallpaper32.exe`, `wallpaper64.exe`, `webwallpaper32.exe`, `webwallpaper64.exe`, `edgewallpaper32.exe`, `edgewallpaper64.exe`, `ui32.exe`, `wallpaperui.exe`) so that other applications on your system remain unaffected out of the box.
+- **Web Wallpapers and Time Shifting**:
+  Chromium/CEF web wallpapers evaluate local time via ICU using the spoofed `TimeZoneKeyName` and UTC time. To apply an artificial minute offset in web wallpapers, enable `Shift UTC Time`.
 - **Shifting UTC Time in Browsers**:
-  If you enable `Shift UTC Time` (`spoofUtcTime`) and set a time shift, `GetSystemTime` will be altered. Shifting UTC time in browsers by more than a few minutes may cause HTTPS security certificate validation failures (certificates will appear not yet valid or expired), invalid TOTP two-factor authentication codes, and cookie expiration errors. Keep this option turned off unless specifically required.
-- **Client Games & Anti-Cheat**:
-  Many multiplayer games use anti-cheat engines (e.g. Easy Anti-Cheat, BattlEye, Vanguard) that monitor process injection and memory hooks. Use caution when adding protected game executables to the inclusion list. Note that most modern games evaluate daily reset schedules on remote servers.
+  If you manually add web browsers to the inclusion list and enable `Shift UTC Time` (`spoofUtcTime`), `GetSystemTime` will be altered. Shifting UTC time in browsers by more than a few minutes may cause HTTPS security certificate validation failures (certificates will appear not yet valid or expired), invalid TOTP two-factor authentication codes, and cookie expiration errors. Keep this option turned off unless specifically required for web wallpapers.
 
 ---
 
-## Adding Any Target Application
+## Targeting Specific Custom Applications (Optional)
 
-To target **any application**:
+ZoneShift is optimized for Wallpaper Engine, but you can opt-in any specific application:
 1. Open the **Windhawk UI** -> Click on **ZoneShift**.
 2. Navigate to the **Details** tab -> **Advanced**.
-3. Under **Process inclusion list**, add your executable name (e.g. `chrome.exe`, `slack.exe`, `yourapp.exe`).
+3. Under **Process inclusion list**, add your specific executable name (e.g. `yourapp.exe`).
 4. Click **Save**.
 
 ---
