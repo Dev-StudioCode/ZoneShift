@@ -66,8 +66,8 @@ if ($AutoCompile) {
         if (-not (Test-Path $out64Dir)) { New-Item -ItemType Directory -Path $out64Dir -Force | Out-Null }
         if (-not (Test-Path $out32Dir)) { New-Item -ItemType Directory -Path $out32Dir -Force | Out-Null }
 
-        $out64 = Join-Path $out64Dir "local@zoneshift_1.0.0.dll"
-        $out32 = Join-Path $out32Dir "local@zoneshift_1.0.0.dll"
+        $out64 = Join-Path $out64Dir "local@zoneshift_1.1.0.dll"
+        $out32 = Join-Path $out32Dir "local@zoneshift_1.1.0.dll"
 
         Write-Host "  Compiling x86_64..." -ForegroundColor Gray
         & $compilerBin -shared -std=c++20 -target x86_64-w64-mingw32 `
@@ -82,8 +82,37 @@ if ($AutoCompile) {
             -L $libDir -L $engine32 -lwindhawk -ladvapi32 -luser32
 
         Write-Host "[SUCCESS] Compiled x64 and x86 binaries into Windhawk Engine!" -ForegroundColor Green
+
+        # Update Windhawk registry configuration for local@zoneshift
+        $regModPath = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\local@zoneshift"
+        if (Test-Path $regModPath) {
+            Set-ItemProperty -Path $regModPath -Name "LibraryFileName" -Value "local@zoneshift_1.1.0.dll" -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $regModPath -Name "Version" -Value "1.1.0" -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $regModPath -Name "IncludeCustom" -Value "" -ErrorAction SilentlyContinue
+            Write-Host "[SUCCESS] Updated Windhawk mod registry to local@zoneshift_1.0.1.dll!" -ForegroundColor Green
+
+            $regModSettings = Join-Path $regModPath "Settings"
+            if (Test-Path $regModSettings) {
+                Set-ItemProperty -Path $regModSettings -Name "targetTimezone" -Value "AUS Eastern Standard Time" -ErrorAction SilentlyContinue
+                Write-Host "[SUCCESS] Configured target timezone to 'AUS Eastern Standard Time' (Sydney/Melbourne)!" -ForegroundColor Green
+            }
+        }
     } else {
         Write-Warning "Windhawk Compiler toolchain not found at standard path. Please compile via Windhawk UI."
+    }
+}
+
+# Unblock Wallpaper Engine in Windhawk Global Engine Process Exclusion list
+$regEngineSettings = "HKLM:\SOFTWARE\Windhawk\Engine\Settings"
+if (Test-Path $regEngineSettings) {
+    $excludeVal = (Get-ItemProperty -Path $regEngineSettings -Name "Exclude" -ErrorAction SilentlyContinue).Exclude
+    if ($excludeVal) {
+        $filtered = ($excludeVal -split '\|') | Where-Object { $_ -and $_ -notin @("wallpaper32.exe", "wallpaper64.exe", "ui32.exe") }
+        $newExcludeVal = ($filtered -join '|')
+        if ($newExcludeVal -ne $excludeVal) {
+            Set-ItemProperty -Path $regEngineSettings -Name "Exclude" -Value $newExcludeVal
+            Write-Host "[SUCCESS] Removed wallpaper32.exe, wallpaper64.exe, and ui32.exe from Windhawk Global Exclusion list!" -ForegroundColor Green
+        }
     }
 }
 

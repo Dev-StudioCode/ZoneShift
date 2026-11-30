@@ -2,7 +2,7 @@
 // @id              zoneshift
 // @name            ZoneShift - Per-App Timezone Spoofer
 // @description     Spoof timezone and local time for Wallpaper Engine without altering your Windows PC clock.
-// @version         1.0.1
+// @version         1.1.0
 // @author          Dev-StudioCode
 // @github          https://github.com/Dev-StudioCode
 // @homepage        https://github.com/Dev-StudioCode/ZoneShift
@@ -175,6 +175,10 @@ static decltype(&GetSystemTimeAsFileTime) pfnOrig_GetSystemTimeAsFileTime =
     nullptr;
 static decltype(&GetSystemTimePreciseAsFileTime)
     pfnOrig_GetSystemTimePreciseAsFileTime = nullptr;
+static decltype(&GetTimeFormatW) pfnOrig_GetTimeFormatW = nullptr;
+static decltype(&GetTimeFormatEx) pfnOrig_GetTimeFormatEx = nullptr;
+static decltype(&GetDateFormatW) pfnOrig_GetDateFormatW = nullptr;
+static decltype(&GetDateFormatEx) pfnOrig_GetDateFormatEx = nullptr;
 typedef NTSTATUS(NTAPI *pfn_NtQuerySystemInformation)(
     ULONG SystemInformationClass, PVOID SystemInformation,
     ULONG SystemInformationLength, PULONG ReturnLength);
@@ -387,6 +391,60 @@ static VOID WINAPI Hook_GetLocalTime(LPSYSTEMTIME lpSystemTime) {
   if (!bSpoofUtc && nShift != 0) {
     ShiftSystemTime(lpSystemTime, nShift);
   }
+}
+
+static int WINAPI Hook_GetTimeFormatW(LCID Locale, DWORD dwFlags,
+                                      const SYSTEMTIME *lpTime, LPCWSTR lpFormat,
+                                      LPWSTR lpTimeStr, int cchTime) {
+  if (!g_bInitialized || lpTime) {
+    return pfnOrig_GetTimeFormatW(Locale, dwFlags, lpTime, lpFormat, lpTimeStr,
+                                  cchTime);
+  }
+  SYSTEMTIME stLocal;
+  Hook_GetLocalTime(&stLocal);
+  return pfnOrig_GetTimeFormatW(Locale, dwFlags, &stLocal, lpFormat, lpTimeStr,
+                                cchTime);
+}
+
+static int WINAPI Hook_GetTimeFormatEx(LPCWSTR lpLocaleName, DWORD dwFlags,
+                                       const SYSTEMTIME *lpTime,
+                                       LPCWSTR lpFormat, LPWSTR lpTimeStr,
+                                       int cchTime) {
+  if (!g_bInitialized || lpTime) {
+    return pfnOrig_GetTimeFormatEx(lpLocaleName, dwFlags, lpTime, lpFormat,
+                                   lpTimeStr, cchTime);
+  }
+  SYSTEMTIME stLocal;
+  Hook_GetLocalTime(&stLocal);
+  return pfnOrig_GetTimeFormatEx(lpLocaleName, dwFlags, &stLocal, lpFormat,
+                                 lpTimeStr, cchTime);
+}
+
+static int WINAPI Hook_GetDateFormatW(LCID Locale, DWORD dwFlags,
+                                      const SYSTEMTIME *lpDate, LPCWSTR lpFormat,
+                                      LPWSTR lpDateStr, int cchDate) {
+  if (!g_bInitialized || lpDate) {
+    return pfnOrig_GetDateFormatW(Locale, dwFlags, lpDate, lpFormat, lpDateStr,
+                                  cchDate);
+  }
+  SYSTEMTIME stLocal;
+  Hook_GetLocalTime(&stLocal);
+  return pfnOrig_GetDateFormatW(Locale, dwFlags, &stLocal, lpFormat, lpDateStr,
+                                cchDate);
+}
+
+static int WINAPI Hook_GetDateFormatEx(LPCWSTR lpLocaleName, DWORD dwFlags,
+                                       const SYSTEMTIME *lpDate,
+                                       LPCWSTR lpFormat, LPWSTR lpDateStr,
+                                       int cchDate, LPCWSTR lpCalendar) {
+  if (!g_bInitialized || lpDate) {
+    return pfnOrig_GetDateFormatEx(lpLocaleName, dwFlags, lpDate, lpFormat,
+                                   lpDateStr, cchDate, lpCalendar);
+  }
+  SYSTEMTIME stLocal;
+  Hook_GetLocalTime(&stLocal);
+  return pfnOrig_GetDateFormatEx(lpLocaleName, dwFlags, &stLocal, lpFormat,
+                                 lpDateStr, cchDate, lpCalendar);
 }
 
 static BOOL WINAPI Hook_SystemTimeToTzSpecificLocalTime(
@@ -704,6 +762,67 @@ static LSTATUS WINAPI Hook_RegQueryValueExW(HKEY hKey, LPCWSTR lpValueName,
     return ERROR_SUCCESS;
   }
 
+  if (_wcsicmp(lpValueName, L"StandardName") == 0 ||
+      _wcsicmp(lpValueName, L"DaylightName") == 0) {
+    DYNAMIC_TIME_ZONE_INFORMATION localDtzi;
+    AcquireSRWLockShared(&g_tzLock);
+    localDtzi = g_targetDtzi;
+    ReleaseSRWLockShared(&g_tzLock);
+
+    PCWSTR strVal = (_wcsicmp(lpValueName, L"StandardName") == 0)
+                        ? localDtzi.StandardName
+                        : localDtzi.DaylightName;
+    DWORD cbNeeded = (DWORD)((wcslen(strVal) + 1) * sizeof(WCHAR));
+    if (lpType)
+      *lpType = REG_SZ;
+    if (!lpData) {
+      if (lpcbData)
+        *lpcbData = cbNeeded;
+      return ERROR_SUCCESS;
+    }
+    if (lpcbData && *lpcbData < cbNeeded) {
+      *lpcbData = cbNeeded;
+      return ERROR_MORE_DATA;
+    }
+    memcpy(lpData, strVal, cbNeeded);
+    if (lpcbData)
+      *lpcbData = cbNeeded;
+    return ERROR_SUCCESS;
+  }
+
+  if (_wcsicmp(lpValueName, L"Bias") == 0 ||
+      _wcsicmp(lpValueName, L"StandardBias") == 0 ||
+      _wcsicmp(lpValueName, L"DaylightBias") == 0) {
+    DYNAMIC_TIME_ZONE_INFORMATION localDtzi;
+    AcquireSRWLockShared(&g_tzLock);
+    localDtzi = g_targetDtzi;
+    ReleaseSRWLockShared(&g_tzLock);
+
+    LONG biasVal = 0;
+    if (_wcsicmp(lpValueName, L"Bias") == 0)
+      biasVal = localDtzi.Bias;
+    else if (_wcsicmp(lpValueName, L"StandardBias") == 0)
+      biasVal = localDtzi.StandardBias;
+    else
+      biasVal = localDtzi.DaylightBias;
+
+    if (lpType)
+      *lpType = REG_DWORD;
+    if (!lpData) {
+      if (lpcbData)
+        *lpcbData = sizeof(DWORD);
+      return ERROR_SUCCESS;
+    }
+    if (lpcbData && *lpcbData < sizeof(DWORD)) {
+      *lpcbData = sizeof(DWORD);
+      return ERROR_MORE_DATA;
+    }
+    *(DWORD *)lpData = (DWORD)biasVal;
+    if (lpcbData)
+      *lpcbData = sizeof(DWORD);
+    return ERROR_SUCCESS;
+  }
+
   return pfnOrig_RegQueryValueExW(hKey, lpValueName, lpReserved, lpType, lpData,
                                   lpcbData);
 }
@@ -764,6 +883,9 @@ static BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam) {
   GetWindowThreadProcessId(hwnd, &pid);
   if (pid == static_cast<DWORD>(lParam)) {
     PostMessageW(hwnd, WM_TIMECHANGE, 0, 0);
+    SendMessageTimeoutW(hwnd, WM_SETTINGCHANGE, 0, (LPARAM)L"intl",
+                        SMTO_ABORTIFHUNG | SMTO_NOTIMEOUTIFNOTHUNG, 100,
+                        nullptr);
   }
   return TRUE;
 }
@@ -814,6 +936,26 @@ BOOL Wh_ModInit() {
                                                          "GetLocalTime")) {
     WindhawkUtils::SetFunctionHook(pfn, Hook_GetLocalTime,
                                    &pfnOrig_GetLocalTime);
+  }
+  if (auto pfn = (decltype(&GetTimeFormatW))GetProcAddress(hKernelBase,
+                                                           "GetTimeFormatW")) {
+    WindhawkUtils::SetFunctionHook(pfn, Hook_GetTimeFormatW,
+                                   &pfnOrig_GetTimeFormatW);
+  }
+  if (auto pfn = (decltype(&GetTimeFormatEx))GetProcAddress(
+          hKernelBase, "GetTimeFormatEx")) {
+    WindhawkUtils::SetFunctionHook(pfn, Hook_GetTimeFormatEx,
+                                   &pfnOrig_GetTimeFormatEx);
+  }
+  if (auto pfn = (decltype(&GetDateFormatW))GetProcAddress(hKernelBase,
+                                                           "GetDateFormatW")) {
+    WindhawkUtils::SetFunctionHook(pfn, Hook_GetDateFormatW,
+                                   &pfnOrig_GetDateFormatW);
+  }
+  if (auto pfn = (decltype(&GetDateFormatEx))GetProcAddress(
+          hKernelBase, "GetDateFormatEx")) {
+    WindhawkUtils::SetFunctionHook(pfn, Hook_GetDateFormatEx,
+                                   &pfnOrig_GetDateFormatEx);
   }
   if (auto pfn = (decltype(&SystemTimeToTzSpecificLocalTime))GetProcAddress(
           hKernelBase, "SystemTimeToTzSpecificLocalTime")) {
