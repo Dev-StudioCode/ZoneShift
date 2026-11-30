@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              zoneshift
 // @name            ZoneShift - Per-App Timezone Spoofer
-// @description     Spoof timezone and local time for specific apps without altering the Windows system clock.
+// @description     Spoof timezone and local time for Wallpaper Engine (web, scene, Edge) without altering your Windows PC clock.
 // @version         1.0.0
 // @author          Dev-StudioCode
 // @github          https://github.com/Dev-StudioCode
@@ -19,58 +19,63 @@
 
 // ==WindhawkModReadme==
 /*
-# ZoneShift - Per-App Timezone Spoofer
+# ZoneShift - Per-App Timezone Spoofer for Wallpaper Engine
 
-**ZoneShift** is a lightweight, high-performance Windhawk mod that spoofs the time zone and local time for individual Windows applications without changing the system clock or affecting other running programs.
-
----
-
-### Why Per-App Timezone Spoofing?
-
-1. **Wallpaper Engine & Desktop Customization**:
-   - Web wallpapers (Chromium/CEF), Scene wallpapers (DirectX/native), and Edge wallpapers can display the local clock of any chosen city (e.g. Tokyo, London, New York) or simulate day/night lighting cycles for a different hemisphere without altering your PC's real clock.
-
-2. **International Outreach & Client Work**:
-   - Localize browser profiles, CRM tools, scheduling calendars, Slack, Discord, or web apps to match client timezones, avoiding timezone math errors while keeping your taskbar clock accurate.
-
-3. **Software Testing & QA**:
-   - Verify application behavior across global regions (e.g., date-boundary logic, DST shifts, calendar schedulers, daily reset intervals) on demand.
-
-4. **Privacy & Anti-Fingerprinting**:
-   - Mask your real physical timezone from web tracking scripts and telemetry engines that cross-check timezone offsets.
+**ZoneShift** is a lightweight, high-performance Windhawk mod tailored specifically for **Wallpaper Engine**. It spoofs the time zone, local clock, and daylight cycles for your desktop wallpapers without altering your Windows PC clock or affecting any other running application.
 
 ---
 
-### Important Usage Notes
+### Why ZoneShift for Wallpaper Engine?
 
-- **Adding Custom Applications**:
-  By default, ZoneShift targets Wallpaper Engine processes to keep other apps unaffected out of the box. To target any other application (browsers, chat apps, games, etc.):
-  1. Open the **Windhawk UI**.
-  2. Navigate to **ZoneShift** -> **Details** -> **Advanced** tab.
-  3. Under **Process inclusion list**, add the executable name (e.g., `chrome.exe`, `slack.exe`, `yourapp.exe`).
+Wallpaper Engine wallpapers frequently feature live clocks, world time dashboards, and dynamic day/night cycles:
+
+1. **Live Web Wallpapers (Chromium / CEF)**:
+   - Web-based clock wallpapers display the local time of Tokyo, London, New York, or any global city of your choice.
+   - Your Windows taskbar clock stays on your real local time while your desktop wallpaper displays your favorite aesthetic timezone.
+
+2. **Scene Wallpapers (DirectX 2D / 3D)**:
+   - Scene wallpapers with dynamic solar cycles, sun/moon trajectories, and morning/evening lighting adjust to the spoofed timezone in real time.
+
+3. **Edge WebView Wallpapers**:
+   - Seamlessly hooks modern Edge WebView2 wallpaper hosts (`edgewallpaper32.exe` / `edgewallpaper64.exe`).
+
+4. **Zero Impact on Everyday Applications**:
+   - By default, ZoneShift hooks **only** Wallpaper Engine processes. Your web browsers, Discord, Slack, work software, and system services remain 100% untouched.
+
+---
+
+### Usage & Safety Notes
+
+- **Default Process Isolation**:
+  ZoneShift targets only Wallpaper Engine executables out of the box:
+  `wallpaper32.exe`, `wallpaper64.exe`, `webwallpaper32.exe`, `webwallpaper64.exe`, `edgewallpaper32.exe`, `edgewallpaper64.exe`, `ui32.exe`, and `wallpaperui.exe`.
+
+- **Optional: Adding Other Applications**:
+  If you ever wish to spoof the timezone for another specific application:
+  1. Open the **Windhawk UI** -> click **ZoneShift**.
+  2. Navigate to **Details** -> **Advanced** tab.
+  3. Under **Process inclusion list**, add the executable name (e.g. `yourapp.exe`).
   4. Click **Save**.
+  *(To keep other apps safe, do not add everyday browsers or communication apps unless you specifically require them to be spoofed).*
 
 - **Web Wallpapers and Time Shifting**:
   Chromium/CEF web wallpapers evaluate local time via ICU using the spoofed `TimeZoneKeyName` and UTC time. To apply an artificial minute offset in web wallpapers, enable `Shift UTC Time`.
 
-- **UTC Time Shifting in Browsers**:
-  Enabling `Shift UTC Time` shifts `GetSystemTime`. Note that shifting UTC time by more than a few minutes in web browsers may cause HTTPS security certificate validation failures, expired cookies, or invalid TOTP two-factor authentication codes. Keep this option disabled unless specifically required.
-
-- **Client Games & Anti-Cheat**:
-  Many multiplayer games employ anti-cheat systems that inspect or block process hooks. Use caution when injecting mods into protected games, and note that server-authoritative games determine daily resets on the game server.
+- **UTC Time Shifting Caution**:
+  `Shift UTC Time` alters `GetSystemTime`. If you have manually added web browsers to the inclusion list, shifting UTC time by more than a few minutes may cause HTTPS certificate verification errors, expired session cookies, or invalid two-factor authentication (TOTP) codes. Keep this option disabled unless needed for web wallpapers.
 
 ---
 
 ### How It Works
 
-Windows apps query time through multiple Win32, NT, ICU, CRT, and registry APIs. ZoneShift intercepts all critical layers at the process level:
-- **`GetDynamicTimeZoneInformation` & `GetTimeZoneInformation`**: Modern Win32 APIs used by Chromium, Electron, CEF, Node.js, and ICU to resolve IANA and Windows timezones.
-- **`GetLocalTime`**: Native API called by C++/DirectX apps, desktop widgets, and Wallpaper Engine scene wallpapers.
+ZoneShift intercepts all time query layers at the process level:
+- **`GetDynamicTimeZoneInformation` & `GetTimeZoneInformation`**: Used by Chromium, CEF, and ICU to resolve IANA and Windows timezones.
+- **`GetLocalTime`**: Native Win32 API called by DirectX scene wallpapers and desktop widgets.
 - **`SystemTimeToTzSpecificLocalTime[Ex]` / `TzSpecificLocalTimeToSystemTime[Ex]`**: Local-to-UTC and UTC-to-local conversions with full dynamic Daylight Saving Time (DST) support.
-- **`FileTimeToLocalFileTime` / `LocalFileTimeToFileTime`**: File and timestamp conversions.
+- **`FileTimeToLocalFileTime` / `LocalFileTimeToFileTime`**: File timestamp and duration conversions matching Windows 64-bit bias semantics.
 - **`NtQuerySystemInformation` (`SystemTimeOfDayInformation`)**: Low-level NT kernel time-of-day bias.
-- **`RegQueryValueExW`**: Intercepts `TimeZoneKeyName` and `ActiveTimeBias` queries.
-- **Windows ICU Integration**: Automatically converts any IANA identifier (e.g. `Europe/Warsaw`, `America/Mexico_City`, `Asia/Tokyo`) to Windows time zones using `icu.dll`.
+- **`RegQueryValueExW`**: Intercepts `TimeZoneKeyName` and `ActiveTimeBias` registry lookups.
+- **Windows ICU Integration**: Automatically maps any IANA identifier (e.g. `Asia/Tokyo`, `Europe/London`, `America/New_York`) to Windows standard time zones using `icu.dll`.
 
 ---
 
