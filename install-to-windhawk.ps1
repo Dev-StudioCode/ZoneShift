@@ -25,7 +25,7 @@ if (-not (Test-Path $sourceModPath)) {
 }
 
 # Check for Administrator privileges
-$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsPrincipal]::WindowsBuiltInRole::Administrator)
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Write-Host "[INFO] Administrator rights required to write to '$WindhawkDataPath'." -ForegroundColor Yellow
     Write-Host "Relaunching installer with Administrator privileges..." -ForegroundColor Cyan
@@ -66,8 +66,8 @@ if ($AutoCompile) {
         if (-not (Test-Path $out64Dir)) { New-Item -ItemType Directory -Path $out64Dir -Force | Out-Null }
         if (-not (Test-Path $out32Dir)) { New-Item -ItemType Directory -Path $out32Dir -Force | Out-Null }
 
-        $out64 = Join-Path $out64Dir "local@zoneshift_1.1.0.dll"
-        $out32 = Join-Path $out32Dir "local@zoneshift_1.1.0.dll"
+        $out64 = Join-Path $out64Dir "local@zoneshift_1.1.1.dll"
+        $out32 = Join-Path $out32Dir "local@zoneshift_1.1.1.dll"
 
         Write-Host "  Compiling x86_64..." -ForegroundColor Gray
         & $compilerBin -shared -std=c++20 -target x86_64-w64-mingw32 `
@@ -86,10 +86,10 @@ if ($AutoCompile) {
         # Update Windhawk registry configuration for local@zoneshift
         $regModPath = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\local@zoneshift"
         if (Test-Path $regModPath) {
-            Set-ItemProperty -Path $regModPath -Name "LibraryFileName" -Value "local@zoneshift_1.1.0.dll" -ErrorAction SilentlyContinue
-            Set-ItemProperty -Path $regModPath -Name "Version" -Value "1.1.0" -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $regModPath -Name "LibraryFileName" -Value "local@zoneshift_1.1.1.dll" -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $regModPath -Name "Version" -Value "1.1.1" -ErrorAction SilentlyContinue
             Set-ItemProperty -Path $regModPath -Name "IncludeCustom" -Value "" -ErrorAction SilentlyContinue
-            Write-Host "[SUCCESS] Updated Windhawk mod registry to local@zoneshift_1.0.1.dll!" -ForegroundColor Green
+            Write-Host "[SUCCESS] Updated Windhawk mod registry to local@zoneshift_1.1.1.dll!" -ForegroundColor Green
 
             $regModSettings = Join-Path $regModPath "Settings"
             if (Test-Path $regModSettings) {
