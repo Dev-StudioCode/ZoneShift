@@ -2,7 +2,7 @@
 // @id              zoneshift
 // @name            ZoneShift - Per-App Timezone Spoofer
 // @description     Spoof timezone and local time for Wallpaper Engine (web, scene, Edge) without altering your Windows PC clock.
-// @version         1.0.0
+// @version         1.0.1
 // @author          Dev-StudioCode
 // @github          https://github.com/Dev-StudioCode
 // @homepage        https://github.com/Dev-StudioCode/ZoneShift
