@@ -1,6 +1,6 @@
 # ZoneShift - Per-App Timezone Spoofer for Wallpaper Engine
 
-[![Windhawk Marketplace](https://img.shields.io/badge/Windhawk%20Marketplace-PR%20%237545-7952b3?style=flat-square&logo=windows&logoColor=white)](https://github.com/ramensoftware/windhawk-mods/pull/7545)
+[![Windhawk Marketplace](https://img.shields.io/badge/Windhawk%20Marketplace-PR%20%238144-7952b3?style=flat-square&logo=windows&logoColor=white)](https://github.com/ramensoftware/windhawk-mods/pull/8144)
 [![Windhawk Mod](https://img.shields.io/badge/Windhawk-Mod-0078D7?style=flat-square&logo=windows&logoColor=white)](https://windhawk.net/mods/zoneshift)
 [![Language](https://img.shields.io/badge/Language-C%2B%2B20-blue.svg?style=flat-square)](https://en.wikipedia.org/wiki/C%2B%2B20)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x86%20%2F%20x64)-brightgreen.svg?style=flat-square)]()
