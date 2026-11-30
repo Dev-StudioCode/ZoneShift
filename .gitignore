@@ -1,14 +1,10 @@
 # Build artifacts
 build/
+bin/
 *.exe
 *.dll
 *.o
 *.obj
 *.log
-review.md
-
-# AI review and handoff notes
-WINDHAWK_HANDOFF.md
-review.md
-ai review.md
-*.log
+*.tmp
+.vscode/
